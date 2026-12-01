@@ -65,8 +65,8 @@ CREATE INDEX idx_tache_priorite ON tache (priorite);
 -- ============================================================================
 
 INSERT INTO utilisateur (identifiant, email, mdp_hash) VALUES
-    ('alice', 'alice@exemple.fr', '$2b$12$exempleHashBcryptPourAlice1234567890123456789012'),
-    ('bob',   'bob@exemple.fr',   '$2b$12$exempleHashBcryptPourBob12345678901234567890123');
+    ('alice', 'alice@exemple.fr', '$2y$10$B1o.EJgpHMRTcLpBRiQXYeLix2rrIcvzznMbzQX6OyO1OFtvXXrhq'),
+    ('bob',   'bob@exemple.fr',   '$2y$10$aXkSWUGZVmBCegI.WoxHAe7qnfVrtBOB2ky0r.uWzdBDhVE.lblv6');
 
 INSERT INTO liste (nom, couleur, utilisateur_id) VALUES
     ('Projet Université', '#2563EB', 1),

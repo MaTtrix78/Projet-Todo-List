@@ -1,13 +1,17 @@
 <?php
+
+declare(strict_types=1);
+
 $pageTitle = $pageTitle ?? 'Todo App';
-$utilisateurConnecte = $_SESSION['utilisateur_identifiant'] ?? null;
+$utilisateurConnecte = getUtilisateurIdentifiant();
+$messagesFlash = recupererMessages();
 ?>
 <!DOCTYPE html>
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></title>
+    <title><?= e($pageTitle) ?></title>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -19,7 +23,8 @@ $utilisateurConnecte = $_SESSION['utilisateur_identifiant'] ?? null;
                 <ul class="nav-list">
                     <li><a href="index.php">Accueil</a></li>
                     <?php if ($utilisateurConnecte !== null): ?>
-                        <li class="nav-user">Connecté : <?= htmlspecialchars($utilisateurConnecte, ENT_QUOTES, 'UTF-8') ?></li>
+                        <li><a href="listes.php">Mes listes</a></li>
+                        <li class="nav-user">Connecté : <strong><?= e($utilisateurConnecte) ?></strong></li>
                         <li><a href="deconnexion.php">Déconnexion</a></li>
                     <?php else: ?>
                         <li><a href="connexion.php">Connexion</a></li>
@@ -31,4 +36,13 @@ $utilisateurConnecte = $_SESSION['utilisateur_identifiant'] ?? null;
     </header>
 
     <main class="site-main">
-        <div class="container"></div>
+        <div class="container">
+            <?php if (!empty($messagesFlash)): ?>
+                <div class="flash-container">
+                    <?php foreach ($messagesFlash as $message): ?>
+                        <div class="flash-message flash-<?= e($message['type']) ?>" role="alert">
+                            <?= e($message['texte']) ?>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>

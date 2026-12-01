@@ -1,0 +1,108 @@
+<?php
+
+declare(strict_types=1);
+
+/**
+ * Recherche un utilisateur par son identifiant.
+ *
+ * @return array<string, mixed>|null Les données de l'utilisateur ou null s'il n'existe pas.
+ */
+function trouverUtilisateurParIdentifiant(PDO $pdo, string $identifiant): ?array
+{
+    $sql = 'SELECT id, identifiant, email, mdp_hash, date_inscription
+            FROM utilisateur
+            WHERE identifiant = :identifiant
+            LIMIT 1';
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute(['identifiant' => $identifiant]);
+    $utilisateur = $stmt->fetch();
+
+    return $utilisateur === false ? null : $utilisateur;
+}
+
+/**
+ * Enregistre un nouvel utilisateur en base et retourne son identifiant.
+ */
+function creerUtilisateur(PDO $pdo, string $identifiant, string $mdpHash): int
+{
+    $sql = 'INSERT INTO utilisateur (identifiant, mdp_hash)
+            VALUES (:identifiant, :mdp_hash)';
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([
+        'identifiant' => $identifiant,
+        'mdp_hash'    => $mdpHash,
+    ]);
+
+    return (int) $pdo->lastInsertId();
+}
+
+/**
+ * Retourne les listes d'un utilisateur avec le nombre total de tâches
+ * et le nombre de tâches terminées pour chacune.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function trouverListesParUtilisateur(PDO $pdo, int $utilisateurId): array
+{
+    $sql = 'SELECT
+                l.id,
+                l.nom,
+                l.couleur,
+                l.date_creation,
+                COUNT(t.id) AS nb_taches,
+                COUNT(CASE WHEN t.statut = \'terminee\' THEN 1 END) AS nb_taches_terminees
+            FROM liste l
+            LEFT JOIN tache t ON t.liste_id = l.id
+            WHERE l.utilisateur_id = :utilisateur_id
+            GROUP BY l.id, l.nom, l.couleur, l.date_creation
+            ORDER BY l.date_creation ASC, l.id ASC';
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute(['utilisateur_id' => $utilisateurId]);
+
+    return $stmt->fetchAll();
+}
+
+/**
+ * Recherche une liste par son identifiant en vérifiant qu'elle appartient
+ * bien à l'utilisateur connecté. Retourne null si inexistante ou non autorisée.
+ *
+ * @return array<string, mixed>|null
+ */
+function trouverListeParIdEtUtilisateur(PDO $pdo, int $listeId, int $utilisateurId): ?array
+{
+    $sql = 'SELECT id, nom, couleur, utilisateur_id, date_creation
+            FROM liste
+            WHERE id = :liste_id AND utilisateur_id = :utilisateur_id
+            LIMIT 1';
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute([
+        'liste_id'       => $listeId,
+        'utilisateur_id' => $utilisateurId,
+    ]);
+
+    $liste = $stmt->fetch();
+
+    return $liste === false ? null : $liste;
+}
+
+/**
+ * Retourne toutes les tâches d'une liste donnée.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function trouverTachesParListe(PDO $pdo, int $listeId): array
+{
+    $sql = 'SELECT id, liste_id, titre, description, priorite, statut, echeance, position, date_creation
+            FROM tache
+            WHERE liste_id = :liste_id
+            ORDER BY position ASC, id ASC';
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute(['liste_id' => $listeId]);
+
+    return $stmt->fetchAll();
+}
