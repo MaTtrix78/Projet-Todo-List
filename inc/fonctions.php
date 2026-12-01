@@ -165,3 +165,78 @@ function formaterDate(?string $dateSql): string
 
     return $date->format('d/m/Y à H:i');
 }
+
+/**
+ * Valide et convertit une date d'échéance issue d'un formulaire vers le format SQL.
+ * Retourne false si la chaîne n'est pas vide et a un format invalide.
+ */
+function parserEcheance(string $valeur): string|null|false
+{
+    $valeur = trim($valeur);
+    if ($valeur === '') {
+        return null;
+    }
+
+    $formats = ['Y-m-d\TH:i', 'Y-m-d\TH:i:s', 'Y-m-d H:i', 'Y-m-d H:i:s', 'Y-m-d'];
+    foreach ($formats as $format) {
+        $date = DateTimeImmutable::createFromFormat('!' . $format, $valeur);
+        $erreurs = DateTimeImmutable::getLastErrors();
+        $aucuneErreur = ($erreurs === false)
+            || ($erreurs['warning_count'] === 0 && $erreurs['error_count'] === 0);
+
+        if ($date !== false && $aucuneErreur) {
+            if ($format === 'Y-m-d') {
+                return $date->format('Y-m-d') . ' 23:59:00';
+            }
+
+            return $date->format('Y-m-d H:i:s');
+        }
+    }
+
+    return false;
+}
+
+/**
+ * Enregistre les erreurs et saisies d'un formulaire en session pour réaffichage après redirection.
+ *
+ * @param array<int, string>    $erreurs
+ * @param array<string, string> $saisies
+ */
+function definirErreursFormulaire(string $cle, array $erreurs, array $saisies = []): void
+{
+    if (!isset($_SESSION['formulaires_erreurs']) || !is_array($_SESSION['formulaires_erreurs'])) {
+        $_SESSION['formulaires_erreurs'] = [];
+    }
+
+    $_SESSION['formulaires_erreurs'][$cle] = [
+        'erreurs' => $erreurs,
+        'saisies' => $saisies,
+    ];
+}
+
+/**
+ * Récupère puis supprime de la session les erreurs et saisies d'un formulaire donné.
+ *
+ * @return array{erreurs: array<int, string>, saisies: array<string, string>}
+ */
+function recupererErreursFormulaire(string $cle): array
+{
+    $vide = ['erreurs' => [], 'saisies' => []];
+
+    if (
+        empty($_SESSION['formulaires_erreurs'])
+        || !is_array($_SESSION['formulaires_erreurs'])
+        || !isset($_SESSION['formulaires_erreurs'][$cle])
+        || !is_array($_SESSION['formulaires_erreurs'][$cle])
+    ) {
+        return $vide;
+    }
+
+    $donnees = $_SESSION['formulaires_erreurs'][$cle];
+    unset($_SESSION['formulaires_erreurs'][$cle]);
+
+    return [
+        'erreurs' => is_array($donnees['erreurs'] ?? null) ? $donnees['erreurs'] : [],
+        'saisies' => is_array($donnees['saisies'] ?? null) ? $donnees['saisies'] : [],
+    ];
+}
