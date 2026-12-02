@@ -28,7 +28,7 @@ cd Projet-Todo-List
 1. Ouvrez **phpMyAdmin** (`http://localhost/phpmyadmin`).
 2. Allez dans l'onglet **Importer** (le script `bdd.sql` exécute automatiquement `DROP DATABASE IF EXISTS todo_app` puis `CREATE DATABASE todo_app` avec l'interclassement `utf8mb4_unicode_ci`).
 3. Sélectionnez le fichier `bdd.sql` situé à la racine du projet et cliquez sur **Exécuter**.
-4. Vérifiez que la base `todo_app` contient bien les trois tables (`utilisateur`, `liste`, `tache`) ainsi que les données de test (2 utilisateurs, 4 listes, 16 tâches).
+4. Vérifiez que la base `todo_app` contient bien les trois tables (`utilisateur`, `liste`, `tache`) ainsi que les données de test (2 utilisateurs, 4 listes, 20 tâches).
 
 ### 3. Configurer la connexion à la base de données
 
@@ -52,7 +52,7 @@ $motDePasseBdd = '';
 
 ## Comptes de test
 
-Le script `bdd.sql` crée automatiquement deux comptes utilisateurs accompagnés de 4 listes et 16 tâches couvrant tous les statuts (`a_faire`, `en_cours`, `terminee`) et toutes les priorités (`basse`, `moyenne`, `haute`, `urgente`) :
+Le script `bdd.sql` crée automatiquement deux comptes utilisateurs accompagnés de 4 listes et 20 tâches couvrant tous les statuts (`a_faire`, `en_cours`, `terminee`) et toutes les priorités (`basse`, `moyenne`, `haute`, `urgente`) :
 
 | Identifiant | Email             | Mot de passe          |
 | ----------- | ----------------- | --------------------- |
@@ -69,12 +69,17 @@ Projet-Todo-List/
 │   └── style.css          # Feuille de style principale de l'application
 ├── inc/
 │   ├── connexion_bdd.php  # Connexion PDO à MySQL (try/catch + error_log)
-│   ├── connexion.php      # Traitement de la connexion utilisateur
+│   ├── connexion.php      # Page et traitement de la connexion utilisateur
 │   ├── deconnexion.php    # Traitement de la déconnexion
-│   ├── entete.php         # Gabarit haut de page (HTML <head> et menu)
-│   ├── fonctions.php      # Requêtes préparées et fonctions utilitaires
+│   ├── entete.php         # Gabarit haut de page (HTML <head>, menu et messages flash)
+│   ├── fonctions.php      # Fonctions utilitaires, libellés, filtrage et tri
 │   ├── init.php           # Démarrage commun (session, ini_set, inclusions)
-│   └── pied.php           # Gabarit bas de page (pied de page et fermeture HTML)
+│   ├── inscription.php    # Page et traitement de l'inscription utilisateur
+│   ├── introuvable.php    # Gabarit de la page 404
+│   ├── listes.php         # Page « Mes listes » (consultation, création, renommage, suppression)
+│   ├── pied.php           # Gabarit bas de page (pied de page et fermeture HTML)
+│   ├── requetes.php       # Requêtes SQL préparées PDO
+│   └── tache.php          # Page d'une liste (tâches, filtres, tri et actions)
 ├── bdd.sql                # Script de création de la base, des tables et des données de test
 ├── index.php              # Page d'accueil / Tableau de bord
 └── README.md              # Documentation du projet
@@ -82,7 +87,7 @@ Projet-Todo-List/
 
 ---
 
-## Fonctionnalités prévues
+## Fonctionnalités
 
 - **Gestion des comptes** : inscription avec contrôle des saisies et hachage sécurisé du mot de passe (`password_hash()` / `password_verify()`), connexion, déconnexion et accès restreint aux pages privées.
 - **Gestion des listes** : affichage des listes personnelles avec compteur de tâches et pourcentage d'avancement, création, renommage et suppression (entraînant la suppression en cascade des tâches associées).
