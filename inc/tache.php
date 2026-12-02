@@ -2,11 +2,121 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/inc/init.php';
+require_once __DIR__ . '/init.php';
 
 exigerConnexion();
 
 $utilisateurId = (int) getUtilisateurId();
+$libellesStatuts = getLibellesStatuts();
+$libellesPriorites = getLibellesPriorites();
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $action = (string) ($_POST['action'] ?? '');
+
+    if ($action === 'ajouter') {
+        $listeId = filter_input(INPUT_POST, 'liste_id', FILTER_VALIDATE_INT);
+
+        if (!is_int($listeId) || $listeId <= 0 || trouverListeParIdEtUtilisateur($pdo, $listeId, $utilisateurId) === null) {
+            ajouterMessage('Liste introuvable ou accès non autorisé.', 'erreur');
+            rediriger('inc/listes.php');
+        }
+
+        $titre = trim((string) ($_POST['titre'] ?? ''));
+        $descriptionBrute = trim((string) ($_POST['description'] ?? ''));
+        $priorite = (string) ($_POST['priorite'] ?? 'moyenne');
+        $statut = (string) ($_POST['statut'] ?? 'a_faire');
+        $echeanceBrute = trim((string) ($_POST['echeance'] ?? ''));
+        $erreurs = [];
+
+        if ($titre === '') {
+            $erreurs[] = 'Le titre de la tâche est obligatoire.';
+        } elseif (mb_strlen($titre, 'UTF-8') > 150) {
+            $erreurs[] = 'Le titre de la tâche ne doit pas dépasser 150 caractères.';
+        }
+
+        if (!isset($libellesPriorites[$priorite])) {
+            $erreurs[] = 'La priorité sélectionnée est invalide.';
+        }
+
+        if (!isset($libellesStatuts[$statut])) {
+            $erreurs[] = 'Le statut sélectionné est invalide.';
+        }
+
+        $echeanceSql = parserEcheance($echeanceBrute);
+        if ($echeanceSql === false) {
+            $erreurs[] = 'La date d\'échéance est invalide.';
+        }
+
+        if (!empty($erreurs)) {
+            definirErreursFormulaire('tache_ajout_' . $listeId, $erreurs, [
+                'titre'       => $titre,
+                'description' => $descriptionBrute,
+                'priorite'    => $priorite,
+                'statut'      => $statut,
+                'echeance'    => $echeanceBrute,
+            ]);
+            rediriger('inc/tache.php?id=' . $listeId);
+        }
+
+        $description = $descriptionBrute === '' ? null : $descriptionBrute;
+        creerTache($pdo, $listeId, $titre, $description, $priorite, $statut, $echeanceSql);
+
+        ajouterMessage('La tâche « ' . $titre . ' » a été ajoutée.', 'succes');
+        rediriger('inc/tache.php?id=' . $listeId);
+    }
+
+    if ($action === 'statut') {
+        $tacheId = filter_input(INPUT_POST, 'tache_id', FILTER_VALIDATE_INT);
+        $nouveauStatut = (string) ($_POST['statut'] ?? '');
+
+        if (!is_int($tacheId) || $tacheId <= 0) {
+            ajouterMessage('Tâche introuvable.', 'erreur');
+            rediriger('inc/listes.php');
+        }
+
+        $tache = trouverTacheParIdEtUtilisateur($pdo, $tacheId, $utilisateurId);
+        if ($tache === null) {
+            ajouterMessage('Tâche introuvable ou accès non autorisé.', 'erreur');
+            rediriger('inc/listes.php');
+        }
+
+        $listeIdVerifie = (int) $tache['liste_id'];
+
+        if (!isset($libellesStatuts[$nouveauStatut])) {
+            ajouterMessage('Le statut sélectionné est invalide.', 'erreur');
+            rediriger('inc/tache.php?id=' . $listeIdVerifie);
+        }
+
+        changerStatutTache($pdo, $tacheId, $utilisateurId, $nouveauStatut);
+        ajouterMessage('Le statut de la tâche a été mis à jour (« ' . libelleStatut($nouveauStatut) . ' »).', 'succes');
+        rediriger('inc/tache.php?id=' . $listeIdVerifie);
+    }
+
+    if ($action === 'supprimer') {
+        $tacheId = filter_input(INPUT_POST, 'tache_id', FILTER_VALIDATE_INT);
+
+        if (!is_int($tacheId) || $tacheId <= 0) {
+            ajouterMessage('Tâche introuvable.', 'erreur');
+            rediriger('inc/listes.php');
+        }
+
+        $tache = trouverTacheParIdEtUtilisateur($pdo, $tacheId, $utilisateurId);
+        if ($tache === null) {
+            ajouterMessage('Tâche introuvable ou accès non autorisé.', 'erreur');
+            rediriger('inc/listes.php');
+        }
+
+        $listeIdVerifie = (int) $tache['liste_id'];
+        supprimerTache($pdo, $tacheId, $utilisateurId);
+
+        ajouterMessage('La tâche « ' . (string) $tache['titre'] . ' » a été supprimée.', 'succes');
+        rediriger('inc/tache.php?id=' . $listeIdVerifie);
+    }
+
+    ajouterMessage('Action non reconnue.', 'erreur');
+    rediriger('inc/listes.php');
+}
+
 $listeId = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT);
 
 $liste = null;
@@ -18,7 +128,7 @@ if ($liste === null) {
     http_response_code(404);
     $pageTitle = 'Liste introuvable — Todo App';
     $messageIntrouvable = 'Cette liste n\'existe pas ou ne vous appartient pas.';
-    require_once __DIR__ . '/inc/introuvable.php';
+    require_once __DIR__ . '/introuvable.php';
     exit;
 }
 
@@ -28,9 +138,6 @@ $couleurListe = (string) ($liste['couleur'] ?? '#3B82F6');
 if (preg_match('/^#[0-9A-Fa-f]{6}$/', $couleurListe) !== 1) {
     $couleurListe = '#3B82F6';
 }
-
-$libellesStatuts = getLibellesStatuts();
-$libellesPriorites = getLibellesPriorites();
 
 $formAjout = recupererErreursFormulaire('tache_ajout_' . $listeIdVerifie);
 $erreursAjout = $formAjout['erreurs'];
@@ -58,12 +165,12 @@ foreach ($tachesBrutes as $tache) {
     ];
 }
 
-require_once __DIR__ . '/inc/entete.php';
+require_once __DIR__ . '/entete.php';
 ?>
 
 <section class="list-detail-section">
     <p class="breadcrumb">
-        <a href="listes.php">&larr; Retour à mes listes</a>
+        <a href="<?= e(url('inc/listes.php')) ?>">&larr; Retour à mes listes</a>
     </p>
 
     <header class="list-detail-header" style="border-left-color: <?= e($couleurListe) ?>;">
@@ -86,7 +193,8 @@ require_once __DIR__ . '/inc/entete.php';
             </div>
         <?php endif; ?>
 
-        <form method="post" action="tache_ajouter.php" class="task-form" novalidate>
+        <form method="post" action="<?= e(url('inc/tache.php?id=' . $listeIdVerifie)) ?>" class="task-form" novalidate>
+            <input type="hidden" name="action" value="ajouter">
             <input type="hidden" name="liste_id" value="<?= $listeIdVerifie ?>">
 
             <div class="form-row">
@@ -178,7 +286,8 @@ require_once __DIR__ . '/inc/entete.php';
                     </div>
 
                     <div class="task-actions">
-                        <form method="post" action="tache_statut.php" class="inline-action-form">
+                        <form method="post" action="<?= e(url('inc/tache.php?id=' . $listeIdVerifie)) ?>" class="inline-action-form">
+                            <input type="hidden" name="action" value="statut">
                             <input type="hidden" name="tache_id" value="<?= $tache['id'] ?>">
                             <label for="statut-<?= $tache['id'] ?>" class="sr-only">Statut de la tâche</label>
                             <select id="statut-<?= $tache['id'] ?>" name="statut" class="select-sm">
@@ -191,7 +300,8 @@ require_once __DIR__ . '/inc/entete.php';
                             <button type="submit" class="btn btn-secondary btn-sm">Mettre à jour</button>
                         </form>
 
-                        <form method="post" action="tache_supprimer.php" class="inline-action-form" onsubmit="return confirm('Supprimer cette tâche ?');">
+                        <form method="post" action="<?= e(url('inc/tache.php?id=' . $listeIdVerifie)) ?>" class="inline-action-form" onsubmit="return confirm('Supprimer cette tâche ?');">
+                            <input type="hidden" name="action" value="supprimer">
                             <input type="hidden" name="tache_id" value="<?= $tache['id'] ?>">
                             <button type="submit" class="btn btn-danger btn-sm">Supprimer</button>
                         </form>
@@ -203,4 +313,4 @@ require_once __DIR__ . '/inc/entete.php';
 </section>
 
 <?php
-require_once __DIR__ . '/inc/pied.php';
+require_once __DIR__ . '/pied.php';

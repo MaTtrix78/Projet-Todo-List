@@ -35,10 +35,36 @@ function getUtilisateurIdentifiant(): ?string
 }
 
 /**
+ * Construit une URL absolue depuis la racine du projet, que la page courante
+ * soit à la racine (index.php) ou dans le dossier inc/.
+ */
+function url(string $chemin = ''): string
+{
+    $scriptDir = str_replace('\\', '/', dirname((string) ($_SERVER['SCRIPT_NAME'] ?? '')));
+    if (basename($scriptDir) === 'inc') {
+        $scriptDir = str_replace('\\', '/', dirname($scriptDir));
+    }
+
+    if ($scriptDir === '.' || $scriptDir === '/') {
+        $base = '';
+    } else {
+        $base = rtrim($scriptDir, '/');
+    }
+
+    $chemin = ltrim($chemin, '/');
+
+    return $base . '/' . $chemin;
+}
+
+/**
  * Effectue une redirection HTTP puis arrête l'exécution du script.
  */
 function rediriger(string $url): void
 {
+    if (!str_starts_with($url, 'http://') && !str_starts_with($url, 'https://') && !str_starts_with($url, '/')) {
+        $url = url($url);
+    }
+
     header('Location: ' . $url);
     exit;
 }
@@ -51,7 +77,7 @@ function exigerConnexion(): void
 {
     if (!estConnecte()) {
         ajouterMessage('Veuillez vous connecter pour accéder à cette page.', 'erreur');
-        rediriger('connexion.php');
+        rediriger('inc/connexion.php');
     }
 }
 

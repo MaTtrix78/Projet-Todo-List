@@ -12,8 +12,8 @@ require_once __DIR__ . '/entete.php';
     <h1>Page introuvable (404)</h1>
     <p><?= e($messageIntrouvable) ?></p>
     <p>
-        <a href="listes.php" class="btn btn-primary">Retour à mes listes</a>
-        <a href="index.php" class="btn btn-secondary">Accueil</a>
+        <a href="<?= e(url('inc/listes.php')) ?>" class="btn btn-primary">Retour à mes listes</a>
+        <a href="<?= e(url('index.php')) ?>" class="btn btn-secondary">Accueil</a>
     </p>
 </section>
 

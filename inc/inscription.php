@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/inc/init.php';
+require_once __DIR__ . '/init.php';
 
 if (estConnecte()) {
     rediriger('index.php');
@@ -33,11 +33,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         creerUtilisateur($pdo, $identifiant, $mdpHash);
 
         ajouterMessage('Votre compte a bien été créé. Vous pouvez maintenant vous connecter.', 'succes');
-        rediriger('connexion.php');
+        rediriger('inc/connexion.php');
     }
 }
 
-require_once __DIR__ . '/inc/entete.php';
+require_once __DIR__ . '/entete.php';
 ?>
 
 <section class="auth-section">
@@ -53,7 +53,7 @@ require_once __DIR__ . '/inc/entete.php';
         </div>
     <?php endif; ?>
 
-    <form method="post" action="inscription.php" class="auth-form" novalidate>
+    <form method="post" action="<?= e(url('inc/inscription.php')) ?>" class="auth-form" novalidate>
         <div class="form-group">
             <label for="identifiant">Identifiant</label>
             <input
@@ -83,9 +83,9 @@ require_once __DIR__ . '/inc/entete.php';
     </form>
 
     <p class="auth-switch">
-        Déjà inscrit ? <a href="connexion.php">Se connecter</a>
+        Déjà inscrit ? <a href="<?= e(url('inc/connexion.php')) ?>">Se connecter</a>
     </p>
 </section>
 
 <?php
-require_once __DIR__ . '/inc/pied.php';
+require_once __DIR__ . '/pied.php';

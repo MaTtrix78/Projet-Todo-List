@@ -14,9 +14,15 @@ require_once __DIR__ . '/inc/entete.php';
     <h1>Tableau de bord</h1>
     <?php if ($utilisateurConnecte !== null): ?>
         <p>Bienvenue, <strong><?= e($utilisateurConnecte) ?></strong>. Vous êtes connecté.</p>
-        <p><a href="listes.php" class="btn btn-primary">Voir mes listes</a></p>
+        <p><a href="<?= e(url('inc/listes.php')) ?>" class="btn btn-primary">Voir mes listes</a></p>
     <?php else: ?>
-        <p>Bienvenue sur Todo App. <a href="connexion.php">Connectez-vous</a> ou <a href="inscription.php">créez un compte</a> pour gérer vos listes de tâches.</p>
+        <p>
+            Bienvenue sur Todo App.
+            <a href="<?= e(url('inc/connexion.php')) ?>">Connectez-vous</a>
+            ou
+            <a href="<?= e(url('inc/inscription.php')) ?>">créez un compte</a>
+            pour gérer vos listes de tâches.
+        </p>
     <?php endif; ?>
 </section>
 
