@@ -547,3 +547,85 @@ body {
     gap: 0.5rem;
     margin-top: 0.75rem;
 }
+
+.dashboard-subtitle {
+    margin: 0.25rem 0 0;
+    color: #4b5563;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.stat-card {
+    background-color: #ffffff;
+    border-radius: 8px;
+    padding: 1.1rem 1.25rem;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    border-top: 4px solid #2563eb;
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+}
+
+.stat-card-todo {
+    border-top-color: #6b7280;
+}
+
+.stat-card-progress {
+    border-top-color: #2563eb;
+}
+
+.stat-card-done {
+    border-top-color: #16a34a;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: #4b5563;
+    font-weight: 600;
+}
+
+.stat-value {
+    font-size: 1.85rem;
+    color: #111827;
+    line-height: 1.1;
+}
+
+.upcoming-panel h2 {
+    margin-top: 0;
+    margin-bottom: 1rem;
+    font-size: 1.2rem;
+}
+
+.task-list-ref {
+    margin: 0.25rem 0 0;
+    font-size: 0.9rem;
+    color: #4b5563;
+}
+
+.task-list-ref a {
+    color: #2563eb;
+    text-decoration: none;
+    font-weight: 500;
+}
+
+.task-list-ref a:hover {
+    text-decoration: underline;
+}
+
+.empty-inline {
+    margin: 0;
+    color: #4b5563;
+}
+
+.home-cta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.25rem;
+    margin-bottom: 0;
+}

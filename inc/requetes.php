@@ -262,3 +262,83 @@ function supprimerTache(PDO $pdo, int $tacheId, int $utilisateurId): bool
 
     return $stmt->rowCount() > 0;
 }
+
+/**
+ * Compte le nombre total de listes appartenant à un utilisateur.
+ */
+function compterListesUtilisateur(PDO $pdo, int $utilisateurId): int
+{
+    $sql = 'SELECT COUNT(*)
+            FROM liste
+            WHERE utilisateur_id = :utilisateur_id';
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute(['utilisateur_id' => $utilisateurId]);
+
+    return (int) $stmt->fetchColumn();
+}
+
+/**
+ * Compte les tâches d'un utilisateur regroupées par statut (COUNT + GROUP BY).
+ *
+ * @return array{a_faire: int, en_cours: int, terminee: int}
+ */
+function compterTachesParStatutUtilisateur(PDO $pdo, int $utilisateurId): array
+{
+    $compteurs = [
+        'a_faire'  => 0,
+        'en_cours' => 0,
+        'terminee' => 0,
+    ];
+
+    $sql = 'SELECT t.statut, COUNT(t.id) AS total
+            FROM tache t
+            INNER JOIN liste l ON l.id = t.liste_id
+            WHERE l.utilisateur_id = :utilisateur_id
+            GROUP BY t.statut';
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->execute(['utilisateur_id' => $utilisateurId]);
+
+    foreach ($stmt->fetchAll() as $ligne) {
+        $statut = (string) $ligne['statut'];
+        if (isset($compteurs[$statut])) {
+            $compteurs[$statut] = (int) $ligne['total'];
+        }
+    }
+
+    return $compteurs;
+}
+
+/**
+ * Retourne les N prochaines tâches non terminées avec échéance d'un utilisateur,
+ * classées par échéance croissante.
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function trouverProchainesTachesUtilisateur(PDO $pdo, int $utilisateurId, int $limite = 5): array
+{
+    $sql = 'SELECT
+                t.id,
+                t.liste_id,
+                t.titre,
+                t.priorite,
+                t.statut,
+                t.echeance,
+                l.nom AS liste_nom,
+                l.couleur AS liste_couleur
+            FROM tache t
+            INNER JOIN liste l ON l.id = t.liste_id
+            WHERE l.utilisateur_id = :utilisateur_id
+              AND t.statut <> \'terminee\'
+              AND t.echeance IS NOT NULL
+            ORDER BY t.echeance ASC, t.id ASC
+            LIMIT :limite';
+
+    $stmt = $pdo->prepare($sql);
+    $stmt->bindValue(':utilisateur_id', $utilisateurId, PDO::PARAM_INT);
+    $stmt->bindValue(':limite', max(1, $limite), PDO::PARAM_INT);
+    $stmt->execute();
+
+    return $stmt->fetchAll();
+}
