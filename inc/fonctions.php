@@ -266,3 +266,100 @@ function recupererErreursFormulaire(string $cle): array
         'saisies' => is_array($donnees['saisies'] ?? null) ? $donnees['saisies'] : [],
     ];
 }
+
+/**
+ * Retourne les options de tri autorisées pour les tâches.
+ *
+ * @return array<string, string>
+ */
+function getOptionsTri(): array
+{
+    return [
+        'defaut'        => 'Ordre par défaut',
+        'titre'         => 'Titre (A → Z)',
+        'echeance'      => 'Échéance (plus proche)',
+        'date_creation' => 'Date de création (plus récente)',
+    ];
+}
+
+/**
+ * Filtre (statut, priorité, mot-clé dans le titre) et trie un tableau de tâches en PHP.
+ *
+ * @param array<int, array<string, mixed>> $taches
+ *
+ * @return array<int, array<string, mixed>>
+ */
+function filtrerEtTrierTaches(
+    array $taches,
+    string $statut = '',
+    string $priorite = '',
+    string $motCle = '',
+    string $tri = 'defaut'
+): array {
+    $statutsAutorises = getLibellesStatuts();
+    if ($statut !== '' && !isset($statutsAutorises[$statut])) {
+        $statut = '';
+    }
+
+    $prioritesAutorisees = getLibellesPriorites();
+    if ($priorite !== '' && !isset($prioritesAutorisees[$priorite])) {
+        $priorite = '';
+    }
+
+    $motCleNormalise = mb_strtolower(trim($motCle), 'UTF-8');
+
+    $tachesFiltrees = array_values(array_filter(
+        $taches,
+        static function (array $tache) use ($statut, $priorite, $motCleNormalise): bool {
+            if ($statut !== '' && (string) ($tache['statut'] ?? '') !== $statut) {
+                return false;
+            }
+
+            if ($priorite !== '' && (string) ($tache['priorite'] ?? '') !== $priorite) {
+                return false;
+            }
+
+            if ($motCleNormalise !== '') {
+                $titreNormalise = mb_strtolower((string) ($tache['titre'] ?? ''), 'UTF-8');
+                if (!str_contains($titreNormalise, $motCleNormalise)) {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+    ));
+
+    $comparateur = match ($tri) {
+        'titre' => static fn (array $a, array $b): int => strcasecmp(
+            (string) ($a['titre'] ?? ''),
+            (string) ($b['titre'] ?? '')
+        ),
+        'echeance' => static function (array $a, array $b): int {
+            $echeanceA = $a['echeance'] ?? null;
+            $echeanceB = $b['echeance'] ?? null;
+
+            if ($echeanceA === $echeanceB) {
+                return 0;
+            }
+            if ($echeanceA === null || $echeanceA === '') {
+                return 1;
+            }
+            if ($echeanceB === null || $echeanceB === '') {
+                return -1;
+            }
+
+            return strcmp((string) $echeanceA, (string) $echeanceB);
+        },
+        'date_creation' => static fn (array $a, array $b): int => strcmp(
+            (string) ($b['date_creation'] ?? ''),
+            (string) ($a['date_creation'] ?? '')
+        ),
+        default => static fn (array $a, array $b): int => ((int) ($a['position'] ?? 0) <=> (int) ($b['position'] ?? 0))
+            ?: ((int) ($a['id'] ?? 0) <=> (int) ($b['id'] ?? 0)),
+    };
+
+    usort($tachesFiltrees, $comparateur);
+
+    return $tachesFiltrees;
+}
